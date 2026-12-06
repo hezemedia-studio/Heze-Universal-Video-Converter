@@ -8,7 +8,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <title>HEZE MEDIA — Universal Video Converter</title>
 <style>
-:root{color-scheme:dark;--gold:#d8b56a;--gold2:#f0d99e;--bg:#090909;--panel:#151515;--muted:#aaa}
+:root{color-scheme:dark;--gold:#d8b56a;--gold2:#f0d99e;--muted:#aaa}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at top,#242017 0,#090909 48%);color:#f6f1e7;font-family:Arial,Helvetica,sans-serif;min-height:100vh;padding:22px 15px 36px}
 header{text-align:center;padding:24px 0 28px}
@@ -52,7 +52,7 @@ footer{text-align:center;color:#777;font-size:10px;letter-spacing:1px;margin:24p
 <div class="status" id="status" role="status" aria-live="polite">Choose a video to begin.</div>
 <div class="progress"><div id="bar"></div></div>
 <a id="download" download="HEZE_CONVERTED.mp4">DOWNLOAD CONVERTED VIDEO</a>
-<p class="note">Your selected video is processed in this browser; it is not uploaded to HEZE MEDIA. An internet connection is required the first time the conversion engine loads. Large videos may take time and need free phone storage.</p>
+<p class="note">Your selected video is processed in this browser; it is not uploaded. The conversion engine needs internet the first time it loads. Large videos may take time and need free phone storage. Some HEVC/HDR videos may not be supported by every browser.</p>
 </section>
 <footer>HEZE MEDIA © 2026 · YOUR VISION. OUR CRAFT.</footer>
 </main>
@@ -89,18 +89,22 @@ convertButton.addEventListener('click',async()=>{
   progressBar.style.width='0%';
   try{
     if(!engine){
-      say('Loading conversion engine. This may take a little while on the first use...');
+      say('Loading conversion engine. First use may take a few minutes...');
       engine=new FFmpeg();
       engine.on('progress',({progress})=>{
         const pct=Math.max(0,Math.min(100,Math.round(progress*100)));
         progressBar.style.width=pct+'%';
         say('Converting video... '+pct+'%');
       });
-      const coreBase='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
-      await engine.load({
-        coreURL:await toBlobURL(coreBase+'/ffmpeg-core.js','text/javascript'),
-        wasmURL:await toBlobURL(coreBase+'/ffmpeg-core.wasm','application/wasm')
-      });
+      const coreBase='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
+      const [coreURL,wasmURL]=await Promise.all([
+        toBlobURL(coreBase+'/ffmpeg-core.js','text/javascript'),
+        toBlobURL(coreBase+'/ffmpeg-core.wasm','application/wasm')
+      ]);
+      // The FFmpeg controller worker is hosted on this GitHub Pages site.
+      // This avoids the cross-origin Worker restriction from esm.sh.
+      const classWorkerURL=new URL('./worker.js',window.location.href).href;
+      await engine.load({coreURL,wasmURL,classWorkerURL});
     }
     say('Preparing video...');
     const ext=(selectedFile.name.split('.').pop()||'mp4').replace(/[^a-z0-9]/gi,'').toLowerCase()||'mp4';
@@ -115,10 +119,9 @@ convertButton.addEventListener('click',async()=>{
       '-pix_fmt','yuv420p','-c:a','aac','-b:a','128k',
       '-movflags','+faststart',outputName
     ]);
-    if(result!==0)throw new Error('The conversion engine could not process this video.');
+    if(result!==0)throw new Error('FFmpeg could not process this video (exit '+result+').');
     const output=await engine.readFile(outputName);
-    const blob=new Blob([output],{type:'video/mp4'});
-    outputUrl=URL.createObjectURL(blob);
+    outputUrl=URL.createObjectURL(new Blob([output],{type:'video/mp4'}));
     downloadLink.href=outputUrl;
     downloadLink.download='HEZE_CONVERTED.mp4';
     downloadLink.style.display='block';
@@ -126,7 +129,8 @@ convertButton.addEventListener('click',async()=>{
     say('Conversion complete. Tap the download link below.');
     try{await engine.deleteFile(inputName);await engine.deleteFile(outputName);}catch(e){}
   }catch(error){
-    say('Conversion failed: '+(error?.message||'Unknown error')+'. Try a smaller video or another source file.');
+    say('Conversion failed: '+(error?.message||'Unknown error')+'. Please try a short, smaller video.');
+    if(engine && !engine.loaded){try{engine.terminate();}catch(e){} engine=null;}
   }finally{
     convertButton.disabled=false;
   }
