@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="90" fill="#090909"/>
+<rect x="18" y="18" width="476" height="476" rx="78" fill="none" stroke="#d8b56a" stroke-width="10"/>
+<path d="M145 150h222v48H199v42h145v45H199v78h-54z" fill="#f0d99e"/>
+<text x="256" y="425" text-anchor="middle" font-family="Arial,sans-serif" font-size="39" font-weight="bold" letter-spacing="5" fill="#d8b56a">HEZE</text>
+</svg>

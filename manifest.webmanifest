@@ -1,0 +1,18 @@
+{
+  "name": "HEZE MEDIA Universal Video Converter",
+  "short_name": "HEZE Converter",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "description": "Convert videos to compatible MP4 format.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
